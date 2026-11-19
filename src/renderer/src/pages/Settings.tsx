@@ -125,6 +125,32 @@ export default function Settings() {
               </button>
             </div>
           </div>
+          <div className="flex items-center justify-between gap-4 px-4 py-3">
+            <div>
+              <p className="text-sm font-medium">GPU encoding</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Encode MP4 and MOV on an NVIDIA card (NVENC): about twice as fast and leaves
+                the CPU free. Falls back to the CPU when unavailable. WebM always uses the CPU.
+              </p>
+            </div>
+            <button
+              role="switch"
+              aria-checked={settings?.hardwareEncoding ?? true}
+              onClick={() => settings && save({ hardwareEncoding: !settings.hardwareEncoding })}
+              disabled={!settings}
+              className={cn(
+                'relative w-9 h-5 shrink-0 rounded-full transition-colors disabled:opacity-40',
+                settings?.hardwareEncoding ? 'bg-primary' : 'bg-muted',
+              )}
+            >
+              <span
+                className={cn(
+                  'absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-background shadow transition-transform',
+                  settings?.hardwareEncoding && 'translate-x-4',
+                )}
+              />
+            </button>
+          </div>
         </div>
       </section>
 

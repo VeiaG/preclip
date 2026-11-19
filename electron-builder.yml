@@ -9,6 +9,11 @@ files:
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - '!{.claude,.github,PROJECT.md,components.json}'
+  # ffprobe-static ships binaries for every platform (~336 MB). Only Windows
+  # x64 is built, so keep just that one.
+  - '!node_modules/ffprobe-static/bin/{darwin,linux}/**'
+  - '!node_modules/ffprobe-static/bin/win32/ia32/**'
 asarUnpack:
   - resources/**
   - node_modules/ffmpeg-static/**

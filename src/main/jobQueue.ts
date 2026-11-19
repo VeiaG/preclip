@@ -1,7 +1,7 @@
 import type { BrowserWindow } from 'electron'
 import fs from 'fs'
 import type { Job, JobType, JobStatus, JobMetadata, CompressMetadata, GifMetadata } from '../shared/types'
-import { runCompress, buildOutputPath } from './compress'
+import { runCompress, buildOutputPath, detectHwEncoder } from './compress'
 import { runGif } from './gif'
 import { markOutput } from './clipmarks'
 import { getSettings } from './settings'
@@ -51,13 +51,29 @@ async function startJob(win: BrowserWindow, job: Job): Promise<void> {
 
   try {
     if (job.type === 'compress') {
-      await runCompress(
-        job.inputPath,
-        job.outputPath,
-        job.metadata as CompressMetadata,
-        (percent) => updateJob(win, job.id, { progress: percent }),
-        (cmd) => activeCommands.set(job.id, cmd),
-      )
+      const meta = job.metadata as CompressMetadata
+      // VP9 (WebM) has no GPU encoder here; MP4 and MOV are H.264.
+      const encoder =
+        meta.format !== 'webm' && getSettings().hardwareEncoding ? await detectHwEncoder() : null
+      const run = (enc: typeof encoder): Promise<void> =>
+        runCompress(
+          job.inputPath,
+          job.outputPath,
+          meta,
+          (percent) => updateJob(win, job.id, { progress: percent }),
+          (cmd) => activeCommands.set(job.id, cmd),
+          enc,
+        )
+      try {
+        await run(encoder)
+      } catch (err) {
+        // A GPU encoder can still refuse a particular file (odd resolution,
+        // driver too old, encoder busy). Fall back to the CPU once.
+        if (!encoder || jobs.get(job.id)?.status === 'cancelled') throw err
+        console.warn(`[jobs] ${encoder} failed, retrying on the CPU:`, err instanceof Error ? err.message : err)
+        updateJob(win, job.id, { progress: 0 })
+        await run(null)
+      }
     } else {
       await runGif(
         job.inputPath,

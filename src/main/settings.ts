@@ -10,6 +10,7 @@ const defaults: AppSettings = {
   outputDir: null,
   nvidiaCapturesPath: null,
   startPage: '/hub',
+  hardwareEncoding: true,
 }
 
 export function getSettings(): AppSettings {

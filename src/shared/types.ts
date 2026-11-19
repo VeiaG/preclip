@@ -47,6 +47,8 @@ export interface AppSettings {
   outputDir: string | null
   nvidiaCapturesPath: string | null
   startPage: StartPage
+  /** Encode MP4/MOV with NVENC when an NVIDIA card is available. */
+  hardwareEncoding: boolean
 }
 
 /** How a file in the library was produced. `null` = untouched original. */
