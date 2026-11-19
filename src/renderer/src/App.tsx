@@ -11,6 +11,7 @@ import GifConverter from './pages/GifConverter'
 import Settings from './pages/Settings'
 import Hub from './pages/Hub'
 import GameFolder from './pages/GameFolder'
+import Player from './pages/Player'
 import type { StartPage } from '../../shared/types'
 
 const FALLBACK_START: StartPage = '/hub'
@@ -44,6 +45,7 @@ function App(): React.JSX.Element | null {
                 <Route path="/hub" element={<Hub />} />
                 <Route path="/hub/folder" element={<GameFolder />} />
                 <Route path="/editor" element={<VideoEditor />} />
+                <Route path="/player" element={<Player />} />
               </Route>
             </Routes>
           </JobsProvider>

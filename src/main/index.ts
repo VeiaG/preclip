@@ -39,6 +39,10 @@ const MEDIA_MIME: Record<string, string> = {
 // been battle-tested for video streaming for years.
 let mediaServerPort = 0
 
+// Exposes HTMLMediaElement.audioTracks, which the player uses to switch between
+// the game and mic tracks of a capture. Must be set before the app is ready.
+app.commandLine.appendSwitch('enable-blink-features', 'AudioVideoTracks')
+
 const mediaServer = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Headers', 'Range')

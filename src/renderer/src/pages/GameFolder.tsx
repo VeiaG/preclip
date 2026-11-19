@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { ArrowLeft, FolderOpen, Scissors, FileVideo, SortAsc, Trash2, X } from 'lucide-react'
+import { ArrowLeft, FolderOpen, Play, FileVideo, SortAsc, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   ContextMenu,
@@ -23,6 +23,7 @@ import { cn, formatSize } from '@/lib/utils'
 import { getGameGradient, getGameInitials } from '@/lib/gameCovers'
 import { guessMarkFromName } from '../../../shared/clipmark'
 import type { ClipMark } from '../../../shared/types'
+import type { PlayerState } from './Player'
 
 interface GameInfo {
   name: string
@@ -160,14 +161,8 @@ function VideoCard({
         {!selectionMode && (
           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/50 transition-colors flex items-center justify-center">
             <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 bg-white/10 backdrop-blur-sm rounded-lg px-3 py-1.5">
-              {gif ? (
-                <span className="text-white text-xs font-medium">Open</span>
-              ) : (
-                <>
-                  <Scissors className="w-3.5 h-3.5 text-white" />
-                  <span className="text-white text-xs font-medium">Edit & Trim</span>
-                </>
-              )}
+              <Play className="w-3.5 h-3.5 text-white fill-current" />
+              <span className="text-white text-xs font-medium">Play</span>
             </div>
           </div>
         )}
@@ -198,6 +193,28 @@ function VideoCard({
   )
 }
 
+function useSessionState<T extends string>(key: string, initial: T): [T, (v: T) => void] {
+  const [value, setValue] = useState<T>(() => {
+    try {
+      return (sessionStorage.getItem(key) as T | null) ?? initial
+    } catch {
+      return initial
+    }
+  })
+  const set = useCallback(
+    (v: T) => {
+      setValue(v)
+      try {
+        sessionStorage.setItem(key, v)
+      } catch {
+        /* not remembered, harmless */
+      }
+    },
+    [key],
+  )
+  return [value, set]
+}
+
 // ── Page ─────────────────────────────────────────────────────────────────────
 
 export default function GameFolder() {
@@ -209,8 +226,10 @@ export default function GameFolder() {
   const [marks, setMarks] = useState<Record<string, ClipMark>>({})
   const [loading, setLoading] = useState(true)
   const [mediaPort, setMediaPort] = useState(0)
-  const [sort, setSort] = useState<SortKey>('date')
-  const [filter, setFilter] = useState<FilterKey>('all')
+  // Kept for the session, so coming back from the player or the editor lands
+  // on the same order (and the player's next/previous matches the grid).
+  const [sort, setSort] = useSessionState<SortKey>('folder.sort', 'date')
+  const [filter, setFilter] = useSessionState<FilterKey>('folder.filter', 'all')
 
   // Selection
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -272,29 +291,13 @@ export default function GameFolder() {
     })
   }, [])
 
-  const openVideo = useCallback(
+  const openEditor = useCallback(
     (video: VideoFile) => {
-      // GIFs can't be trimmed here — hand them to the system viewer instead.
-      if (isGif(video)) {
-        window.api.openPath(video.fullPath)
-        return
-      }
       navigate('/editor', {
         state: { file: { path: video.fullPath, name: video.name, size: video.size } },
       })
     },
     [navigate],
-  )
-
-  const handleCardClick = useCallback(
-    (video: VideoFile, e: React.MouseEvent) => {
-      if (e.ctrlKey || e.metaKey || selectionMode) {
-        toggleSelect(video.fullPath)
-      } else {
-        openVideo(video)
-      }
-    },
-    [selectionMode, toggleSelect, openVideo],
   )
 
   const confirmDelete = async () => {
@@ -338,6 +341,18 @@ export default function GameFolder() {
     })
 
   const totalSize = videos.reduce((s, v) => s + v.size, 0)
+
+  // Not a hook: `sorted` only exists past the early return above.
+  const openVideo = (video: VideoFile): void => {
+    navigate('/player', {
+      state: { siblings: sorted, index: sorted.indexOf(video) } satisfies PlayerState,
+    })
+  }
+
+  const handleCardClick = (video: VideoFile, e: React.MouseEvent): void => {
+    if (e.ctrlKey || e.metaKey || selectionMode) toggleSelect(video.fullPath)
+    else openVideo(video)
+  }
 
   const SORTS: { key: SortKey; label: string }[] = [
     { key: 'date', label: 'Recent' },
@@ -465,13 +480,10 @@ export default function GameFolder() {
                   />
                 </ContextMenuTrigger>
                 <ContextMenuContent>
-                  {isGif(video) ? (
-                    <ContextMenuItem onClick={() => window.api.openPath(video.fullPath)}>
-                      Open
-                    </ContextMenuItem>
-                  ) : (
+                  <ContextMenuItem onClick={() => openVideo(video)}>Play</ContextMenuItem>
+                  {!isGif(video) && (
                     <>
-                      <ContextMenuItem onClick={() => openVideo(video)}>
+                      <ContextMenuItem onClick={() => openEditor(video)}>
                         Edit &amp; Trim
                       </ContextMenuItem>
                       <ContextMenuItem
